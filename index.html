@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Setu Cafe — Language Menu PoC</title>
+  <style>
+    :root {
+      --bg: #faf6ef;
+      --card: #ffffff;
+      --primary: #8b261d;
+      --accent: #3b5a45;
+      --text: #222222;
+      --muted: #666666;
+      --border: #e3d8c6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .header h1 {
+      margin: 0;
+      color: var(--primary);
+      font-size: 24px;
+    }
+    .header p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #cbbba0;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fdf9f2;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary {
+      width: 100%;
+      padding: 13px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button.primary:hover {
+      opacity: 0.94;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .top-bar select {
+      width: auto;
+      min-width: 180px;
+      margin-bottom: 0;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    .btn-link {
+      background: none;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .status {
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+    .section-title {
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 4px;
+      margin: 22px 0 8px;
+      font-size: 18px;
+    }
+    .section-note {
+      font-size: 13px;
+      font-style: italic;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px dotted #dfd4c3;
+    }
+    .item-name {
+      font-weight: 600;
+    }
+    .item-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+    }
+    .item-price {
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Setu Cafe</h1>
+      <p>100% Pure Veg • Near Laxman Jhula, Rishikesh</p>
+    </div>
+
+    <!-- SCREEN 1: LANGUAGE SELECTION -->
+    <div id="langScreen" class="card">
+      <label for="langSearch">Choose your language (type code or name, e.g. "ja"):</label>
+      <input type="text" id="langSearch" placeholder="Type ja, de, fr, hi, es, ru, ko, zh..." autocomplete="off" />
+
+      <label for="langSelect">Matching languages:</label>
+      <select id="langSelect"></select>
+
+      <div class="chips" id="quickChips"></div>
+
+      <button class="primary" id="openMenuBtn">View Menu</button>
+    </div>
+
+    <!-- SCREEN 2: MENU VIEW -->
+    <div id="menuScreen" class="card hidden">
+      <div class="top-bar">
+        <button class="btn-link" id="changeLangBtn">← Change Language</button>
+        <select id="switchLangSelect"></select>
+      </div>
+      <div class="status" id="statusText"></div>
+      <div id="menuContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const LANGUAGES = [
+      { code: "en", name: "English", native: "English" },
+      { code: "ja", name: "Japanese", native: "日本語" },
+      { code: "hi", name: "Hindi", native: "हिन्दी" },
+      { code: "de", name: "German", native: "Deutsch" },
+      { code: "fr", name: "French", native: "Français" },
+      { code: "es", name: "Spanish", native: "Español" },
+      { code: "it", name: "Italian", native: "Italiano" },
+      { code: "ru", name: "Russian", native: "Русский" },
+      { code: "ko", name: "Korean", native: "한국어" },
+      { code: "zh-CN", name: "Chinese (Simplified)", native: "简体中文" },
+      { code: "ar", name: "Arabic", native: "العربية" },
+      { code: "pt", name: "Portuguese", native: "Português" },
+      { code: "nl", name: "Dutch", native: "Nederlands" },
+      { code: "th", name: "Thai", native: "ไทย" },
+      { code: "vi", name: "Vietnamese", native: "Tiếng Việt" },
+      { code: "he", name: "Hebrew", native: "עברית" },
+      { code: "tr", name: "Turkish", native: "Türkçe" },
+      { code: "sv", name: "Swedish", native: "Svenska" }
+    ];
+
+    const QUICK_CODES = ["en", "ja", "hi", "de", "fr", "es"];
+
+    const MENU_DATA = [
+      {
+        section: "South Indian Corner",
+        note: "All Dosas, Idlis & Uttapams served with Peanut Coconut Chutney & Sambhar",
+        items: [
+          { name: "Dosa (Plain / Masala)", price: "₹100 / ₹120" },
+          { name: "Ghee Podi Dosa (Plain / Masala)", price: "₹120 / ₹140" },
+          { name: "Butter (Benne) Dosa (Plain / Masala)", price: "₹120 / ₹140" },
+          { name: "Butter (Benne) Podi Dosa (Plain / Masala)", price: "₹140 / ₹160" },
+          { name: "Open Butter Masala Dosa", price: "₹180" },
+          { name: "Chatpata Dosa (Plain / Masala)", price: "₹120 / ₹140" },
+          { name: "Set Dosa (4 pcs)", price: "₹130" },
+          { name: "Doffle (Dosa Waffle) (Plain / Masala)", price: "₹120 / ₹140" },
+          { name: "Idli (2 pcs) (Plain / Ghee Podi)", price: "₹80 / ₹100" },
+          { name: "Thatte Idli (1 pc) (Plain / Ghee Podi)", price: "₹100 / ₹120" },
+          { name: "Appe / Paniyaram (Plain / Onion & Tomato)", price: "₹120 / ₹140", sub: "Served with Peanut Coconut Chutney & Tomato Ketchup" },
+          { name: "Uttapam (Plain / Onion / Tomato)", price: "₹120" }
+        ]
+      },
+      {
+        section: "Street Chaat Treats",
+        note: "",
+        items: [
+          { name: "Golgappe / Pani Puri (6 pcs)", price: "₹80", sub: "Served with 2 Water Flavors: Normal Pani & Khatta Meetha Pani" },
+          { name: "Sukhi Puri Chaat", price: "₹100" },
+          { name: "Bhel Puri", price: "₹120" },
+          { name: "Dahi Puri", price: "₹130" }
+        ]
+      },
+      {
+        section: "Comfort Bowls & Maggi",
+        note: "",
+        items: [
+          { name: "Homestyle Poha", price: "₹100" },
+          { name: "South Indian Upma", price: "₹100" },
+          { name: "Plain Maggi", price: "₹90" },
+          { name: "Farm-Fresh Veggie Maggi (Onion & Tomato)", price: "₹110" },
+          { name: "Cheesy Veggie Maggi", price: "₹150" },
+          { name: "Classic Creamy Porridge", price: "₹230" },
+          { name: "Banana Porridge", price: "₹250" },
+          { name: "Chocolate Porridge", price: "₹290" },
+          { name: "Peanut Butter (Add-on)", price: "₹30" }
+        ]
+      },
+      {
+        section: "Sandwiches & Toasties",
+        note: "",
+        items: [
+          { name: "Veg Grilled Sandwich", price: "₹160" },
+          { name: "Aloo Grilled Sandwich", price: "₹160" },
+          { name: "Cheese Chutney Grilled Sandwich", price: "₹180" },
+          { name: "Veg Cheese Grilled Sandwich", price: "₹200" },
+          { name: "Bread Butter (Plain / Toast)", price: "₹60 / ₹70" },
+          { name: "Bread Jam (Plain / Toast)", price: "₹60 / ₹70" },
+          { name: "Bread Butter Jam (Plain / Toast)", price: "₹70 / ₹80" },
+          { name: "Peanut Butter Toast", price: "₹100" }
+        ]
+      },
+      {
+        section: "Paratha Corner",
+        note: "",
+        items: [
+          { name: "Plain Paratha + Pickle", price: "₹80" },
+          { name: "Aloo Paratha + Pickle", price: "₹100" },
+          { name: "Aloo Pyaz Paratha + Pickle", price: "₹120" },
+          { name: "Paneer Paratha + Pickle", price: "₹150" },
+          { name: "Curd (Add-on)", price: "+₹20" }
+        ]
+      },
+      {
+        section: "Sides & Pancakes",
+        note: "",
+        items: [
+          { name: "French Fries (Plain / Chatpata)", price: "₹100 / ₹120" },
+          { name: "Banana Honey Pancake", price: "₹150" },
+          { name: "Banana Chocolate Pancake", price: "₹200" }
+        ]
+      },
+      {
+        section: "Chef's Specials",
+        note: "",
+        items: [
+          { name: "Dal Fry", price: "₹200" },
+          { name: "Dal Tadka", price: "₹230" },
+          { name: "Tawa Roti (Plain / Butter)", price: "₹20 / ₹25" }
+        ]
+      },
+      {
+        section: "Hot Brews",
+        note: "",
+        items: [
+          { name: "Regular Kadak Tea", price: "₹40" },
+          { name: "Fresh Ginger Tea", price: "₹50" },
+          { name: "Setu Special Masala Tea", price: "₹60" },
+          { name: "Lemon Ginger Honey", price: "₹80" },
+          { name: "Hot Coffee", price: "₹60" },
+          { name: "Black Coffee", price: "₹80" },
+          { name: "South Indian Filter Coffee", price: "₹100" },
+          { name: "Signature Hot Chocolate", price: "₹250" },
+          { name: "Fresh Plain Milk", price: "₹80" },
+          { name: "Golden Turmeric Milk", price: "₹120" }
+        ]
+      },
+      {
+        section: "Cold Refreshers",
+        note: "",
+        items: [
+          { name: "Classic Cold Coffee", price: "₹150" },
+          { name: "Fresh Banana Shake", price: "₹150" },
+          { name: "Rich Chocolate Shake", price: "₹200" },
+          { name: "Classic Lassi", price: "₹150" },
+          { name: "Rose / Banana Lassi", price: "₹180" },
+          { name: "Fragrant Rose Milk", price: "₹150" },
+          { name: "Masala Butter Milk", price: "₹100" },
+          { name: "Arabian Pulpy Grape Juice", price: "₹150" },
+          { name: "Fresh Lemon Juice (Sweet/Salt/Mix)", price: "₹80" },
+          { name: "Oats Smoothie (Banana / Chocolate)", price: "₹180 / ₹200" },
+          { name: "Peanut Butter (Add-on)", price: "₹30" },
+          { name: "Chilled Soft Drinks", price: "MRP" },
+          { name: "Mineral Water", price: "MRP" }
+        ]
+      }
+    ];
+
+    const langSearch = document.getElementById("langSearch");
+    const langSelect = document.getElementById("langSelect");
+    const switchLangSelect = document.getElementById("switchLangSelect");
+    const quickChips = document.getElementById("quickChips");
+    const langScreen = document.getElementById("langScreen");
+    const menuScreen = document.getElementById("menuScreen");
+    const menuContainer = document.getElementById("menuContainer");
+    const statusText = document.getElementById("statusText");
+
+    let selectedLang = "en";
+
+    function populateLanguages(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const matches = LANGUAGES.filter(l =>
+        l.code.toLowerCase().includes(q) ||
+        l.name.toLowerCase().includes(q) ||
+        l.native.toLowerCase().includes(q)
+      );
+      const list = matches.length ? matches : LANGUAGES;
+      langSelect.innerHTML = list.map(l =>
+        `<option value="${l.code}">${l.name} (${l.native}) — ${l.code}</option>`
+      ).join("");
+      if (matches.some(l => l.code === selectedLang)) {
+        langSelect.value = selectedLang;
+      }
+    }
+
+    function populateSwitchDropdown() {
+      switchLangSelect.innerHTML = LANGUAGES.map(l =>
+        `<option value="${l.code}" ${l.code === selectedLang ? "selected" : ""}>${l.name} (${l.native})</option>`
+      ).join("");
+    }
+
+    function renderQuickChips() {
+      quickChips.innerHTML = QUICK_CODES.map(code => {
+        const l = LANGUAGES.find(x => x.code === code);
+        return `<button type="button" class="chip ${selectedLang === code ? "active" : ""}" data-code="${code}">${l.name} (${l.code})</button>`;
+      }).join("");
+
+      quickChips.querySelectorAll(".chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedLang = btn.dataset.code;
+          langSelect.value = selectedLang;
+          renderQuickChips();
+        });
+      });
+    }
+
+    async function translateText(text, targetLang) {
+      if (!text || targetLang === "en") return text;
+      const cacheKey = `setu_tr_${targetLang}_${text}`;
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) return cached;
+
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${encodeURIComponent(targetLang)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const translated = (data && data.responseData && data.responseData.translatedText) || text;
+      localStorage.setItem(cacheKey, translated);
+      return translated;
+    }
+
+    async function renderMenu(targetLang) {
+      selectedLang = targetLang;
+      populateSwitchDropdown();
+      menuScreen.classList.remove("hidden");
+      langScreen.classList.add("hidden");
+      menuContainer.innerHTML = "";
+      statusText.textContent = targetLang === "en"
+        ? "Showing menu in English."
+        : `Translating menu into ${targetLang}...`;
+
+      let html = "";
+      for (const sec of MENU_DATA) {
+        const secTitle = await translateText(sec.section, targetLang);
+        const secNote = sec.note ? await translateText(sec.note, targetLang) : "";
+
+        html += `<h2 class="section-title">${secTitle}</h2>`;
+        if (secNote) {
+          html += `<div class="section-note">${secNote}</div>`;
+        }
+
+        for (const item of sec.items) {
+          const itemName = await translateText(item.name, targetLang);
+          const itemSub = item.sub ? await translateText(item.sub, targetLang) : "";
+          html += `
+            <div class="item-row">
+              <div>
+                <div class="item-name">${itemName}</div>
+                ${itemSub ? `<div class="item-sub">${itemSub}</div>` : ""}
+              </div>
+              <div class="item-price">${item.price}</div>
+            </div>
+          `;
+        }
+        menuContainer.innerHTML = html;
+      }
+
+      statusText.textContent = targetLang === "en"
+        ? "Menu ready in English."
+        : `Menu translated (${targetLang}) & saved for fast repeat viewing.`;
+    }
+
+    langSearch.addEventListener("input", () => populateLanguages(langSearch.value));
+    langSelect.addEventListener("change", () => {
+      selectedLang = langSelect.value;
+      renderQuickChips();
+    });
+    document.getElementById("openMenuBtn").addEventListener("click", () => {
+      renderMenu(langSelect.value || "en");
+    });
+    document.getElementById("changeLangBtn").addEventListener("click", () => {
+      menuScreen.classList.add("hidden");
+      langScreen.classList.remove("hidden");
+    });
+    switchLangSelect.addEventListener("change", () => {
+      renderMenu(switchLangSelect.value);
+    });
+
+    populateLanguages();
+    renderQuickChips();
+  </script>
+</body>
+</html>
